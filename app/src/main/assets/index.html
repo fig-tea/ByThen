@@ -235,28 +235,42 @@ button.stage-undo[data-touch-held]:enabled{background:transparent}
  min-height:min(48dvh,360px);max-height:85dvh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 20px max(18px,env(safe-area-inset-bottom));}
 #updates[open]{display:grid;align-content:start;gap:12px}
 #updates h2,#updates p{margin:0}
-#updates .up-actions{display:flex;flex-wrap:wrap;gap:8px}
+#updates .up-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center}
+#updates #up-close{display:grid;place-items:center;width:44px;padding:0;border:0;color:var(--muted)}
+#updates #up-close svg{width:16px;height:16px;flex:none}
+#updates .up-page:not([hidden]){display:grid;gap:12px}
+#updates .up-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#updates .up-actions button{padding:8px 10px;border-radius:9px;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
 #updates button,#updates .up-auto{min-height:44px}
-#updates #up-close{min-width:44px;padding:0;border-color:transparent;font-size:23px;line-height:1}
-#updates .up-auto{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--ink);padding:0 8px;border-radius:8px}
+#updates .up-auto{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--ink);padding:0 8px;border-radius:8px}
 #updates .up-auto:not([data-disabled]),#updates button:enabled{cursor:pointer}
 #updates .up-auto[data-disabled],#updates button:disabled{opacity:.53;cursor:default;transform:none}
 #updates #up-check[aria-busy=true]{opacity:.76;cursor:progress}
-#updates .up-auto input{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:var(--blue)}
-#updates button:focus-visible,
-#updates .up-auto:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
-#updates .up-auto input:focus-visible{outline:none}
+#updates #up-settings-button[aria-expanded=true]{background:var(--track);border-color:var(--add-edge);color:var(--add-ink)}
+#updates .up-auto input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
+#updates button:focus-visible,#updates .up-auto input:focus-visible+.checkbox-visual{outline:2px solid var(--blue);outline-offset:2px}
+#updates .up-auto input:checked+.checkbox-visual svg{visibility:visible}
 #updates .up-auto{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .14s}
 @media(hover:hover) and (pointer:fine){
  #updates button:enabled:not(.primary):hover,#updates .up-auto:not([data-disabled]):hover{background:var(--feedback-hover)}
+ #updates #up-settings-button[aria-expanded=true]:hover{background:color-mix(in srgb,var(--track) 84%,var(--add-ink))}
+ #updates .up-auto:not([data-disabled]):hover .checkbox-visual{background:var(--feedback-hover)}
 }
 #updates button:enabled:not(.primary):is(:active,[data-held],[data-touch-held]),
-
 #updates .up-auto:not([data-disabled]):is(:active,[data-held],[data-touch-held]){background:var(--feedback-down)}
+#updates #up-settings-button[aria-expanded=true]:is(:active,[data-held],[data-touch-held]){background:color-mix(in srgb,var(--track) 72%,var(--add-ink))}
+#updates .up-auto:not([data-disabled]):is(:active,[data-held],[data-touch-held]) .checkbox-visual{background:var(--feedback-down)}
 @media(prefers-reduced-motion:reduce){#updates .up-auto{transition:none}}
 #updates #up-status{min-height:1.4em}
+#updates .up-status-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#updates #up-download,#updates #up-back{justify-self:start}
+#updates #up-repo-label{color:var(--muted);font-size:13px}
+#updates #up-repo-address{overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 html[data-widget-add],html[data-widget-add] body{background:transparent!important}
 html[data-widget-add] main,html[data-widget-add] #swipe-hint{display:none!important}
+html[data-widget-add] #d[data-add-choice]{
+ width:min(331.5px,calc(85% - 25.5px));padding:16px;
+}
 </style>
 <main><header><div class="date-line"><span class="date" id="date"></span><svg id="weather" role="img" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg></div><div class="headline"><h1>Todo.</h1><button class="fab" id="add" aria-label="添加待办"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 12h18M12 3v18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></header>
 <section id="pending" aria-label="待办事项"></section><div class="doneBlock"><h2 class="done">Done.</h2><section id="done" aria-label="已完成"></section></div></main><div id="swipe-hint" aria-hidden="true" hidden><span id="swipe-label"></span><i></i></div>
@@ -325,6 +339,7 @@ function latestCompletedStep(group){
 function visible(g){const pending=g.steps.map((s,i)=>({...s,i})).filter(s=>!s.done), timed=pending.filter(s=>s.due).sort((a,b)=>a.due-b.due); const urgent=timed.filter(s=>s.due-now()<=24*hour); if(urgent.length){const nearestFuture=timed.find(s=>s.due>=now());return urgent.every(s=>s.due<now())&&nearestFuture?[...urgent,nearestFuture]:urgent}return timed.length?[timed[0]]:pending.slice(0,1)}
 function row(s,i,j,title=s.title,child=false,standalone=false){const [label,urgent,clock]=s.done?['',false]:when(s.due);return '<div class="row '+(j===undefined||standalone?'':'stage-row')+(child?' stage-child':'')+'"><label class="check-hit"><input type="checkbox" data-i="'+i+'" data-j="'+(j??'')+'" '+(s.done?'checked':'')+' aria-label="'+esc(title)+'"><span class="checkbox-visual" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.2 8.2 6.1 12.1 13.8 3.9"/></svg></span></label><button type="button" class="task-detail '+(s.done?'struck':'')+'" data-detail="'+i+'" aria-haspopup="dialog"><span class="task-name">'+esc(title)+'</span><span class="right"><span class="'+(urgent?'urgent':'')+'">'+esc(label)+'</span>'+(clock?'<small class="clock-label">'+clock+'</small>':'')+'</span></button></div>'}
 const expandedStages=new Set();
+const stageMotion={open:75,close:85};
 function animateStageToggle(i,toggle,expanded){
  const selector='#stage-children-'+i;
  const restoreFocus=toggle.matches(':focus-visible');
@@ -339,7 +354,8 @@ function animateStageToggle(i,toggle,expanded){
  const panel=q(selector);
  if(!panel)return;
  const arrow=q('[data-stage-toggle="'+i+'"] svg');
- arrow?.animate([{transform:expanded?'rotate(0deg)':'rotate(180deg)'},{transform:expanded?'rotate(180deg)':'rotate(0deg)'}],{duration:expanded?100:150,easing:'ease-out'});
+ const duration=expanded?stageMotion.open:stageMotion.close;
+ arrow?.animate([{transform:expanded?'rotate(0deg)':'rotate(180deg)'},{transform:expanded?'rotate(180deg)':'rotate(0deg)'}],{duration,easing:'ease-out'});
  if(!expanded){
    if(!outgoing.length||!oldHeight)return;
    panel.replaceChildren(...outgoing);
@@ -350,7 +366,7 @@ function animateStageToggle(i,toggle,expanded){
  const height=expanded?panel.getBoundingClientRect().height:oldHeight;
  const frames=[{height:0,opacity:0},{height:height+'px',opacity:1}];
  panel.style.overflow='hidden';
- const animation=panel.animate(expanded?frames:frames.reverse(),{duration:expanded?100:150,easing:'ease-out'});
+ const animation=panel.animate(expanded?frames:frames.reverse(),{duration,easing:'ease-out'});
  const cleanup=()=>{
    panel.style.removeProperty('overflow');
    if(!expanded){panel.hidden=true;panel.replaceChildren();panel.removeAttribute('inert');panel.removeAttribute('aria-hidden')}
@@ -405,7 +421,8 @@ q('main').addEventListener('click',e=>{
  const detail=e.target.closest('button[data-detail]');if(detail){showDetails(Number(detail.dataset.detail));return}
 });
 function open(html,view=''){
- if(view)d.dataset.view=view;else delete d.dataset.view;
+ if(view&&view!=='add-choice')d.dataset.view=view;else delete d.dataset.view;
+ d.toggleAttribute('data-add-choice',view==='add-choice');
  d.innerHTML=html;
  const heading=d.querySelector('h2');heading.id='dialog-title';d.setAttribute('aria-labelledby',heading.id);
  if(!d.open)d.showModal()
@@ -418,7 +435,7 @@ const time=(v)=>v?new Date(v-new Date(v).getTimezoneOffset()*60000).toISOString(
 const stamp=(s)=>s?new Date(s).getTime():0;
 q('#add').onclick=()=>{
  const closeLabel=zh?'关闭':'Close';
- open('<div class="add-choice-head"><h2>'+T("添加待办")+'</h2><button type="button" class="flat add-close" id="close-add" aria-label="'+closeLabel+'"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8m0-8-8 8"/></svg></button></div><div class="pick"><button class="flat" id="ordinary">'+T("普通待办")+'</button><button class="flat" id="stage">'+T("分阶段待办")+'</button></div>');
+ open('<div class="add-choice-head"><h2>'+T("添加待办")+'</h2><button type="button" class="flat add-close" id="close-add" aria-label="'+closeLabel+'"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8m0-8-8 8"/></svg></button></div><div class="pick"><button class="flat" id="ordinary">'+T("普通待办")+'</button><button class="flat" id="stage">'+T("分阶段待办")+'</button></div>','add-choice');
  q('#close-add').onclick=()=>d.close();
  q('#ordinary').onclick=()=>ordinary();q('#stage').onclick=()=>stage();
 };
@@ -576,7 +593,7 @@ function updateStatus(){
  const version=lastUpdate.version||'';
  return ({
   available:U('有新版本：','Update available: ')+version,
-  current:U('没有更新。','You’re up to date.'),
+  current:U('没有更新。','Up to date.'),
   uncompared:U('最新安装包：','Latest APK: ')+version,
   empty:U('还没有带 APK 的发布。','No releases with an APK yet.'),
   access:U('暂时无法访问 GitHub。','GitHub is temporarily unavailable.'),
@@ -597,24 +614,48 @@ function paintUpdates(){
  q('.up-auto').toggleAttribute('data-disabled',!enabled);
  q('#up-auto').disabled=!enabled;
  q('#up-auto').checked=!!native?.updateAuto?.();
- q('#up-open').disabled=!native?.openReleasePage;
+ q('#up-download').hidden=!native?.openReleasePage||checking||!['available','uncompared'].includes(lastUpdate?.state);
+}
+function showUpdateSettings(show){
+ q('#up-main').hidden=show;
+ q('#up-settings').hidden=!show;
+ q('#up-settings-button').setAttribute('aria-expanded',String(show));
+ q('#updates-title').textContent=show?U('更新设置','Update settings'):U('软件更新','Updates');
+ q(show?'#up-back':'#up-settings-button').focus({preventScroll:true});
+ updateDialog.scrollTop=0;
+}
+function backFromUpdates(){
+ if(!q('#up-settings').hidden)showUpdateSettings(false);
+ else updateDialog.close();
 }
 function showUpdates(){
  if(widgetAdd||!idle())return;
- updateDialog.innerHTML=`<div class="sheet-title"><h2 id="updates-title">${U('软件更新','Updates')}</h2>
-  <button type="button" id="up-close" aria-label="${U('关闭','Close')}" autofocus>×</button></div>
+ updateDialog.innerHTML=`<div class="up-head"><h2 id="updates-title">${U('软件更新','Updates')}</h2>
+  <button type="button" class="flat" id="up-close" aria-label="${U('关闭','Close')}" autofocus><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8m0-8-8 8"/></svg></button></div>
   <p>${U('当前版本','Installed version')} · ${esc(native?.updateVersion?.()||U('网页预览','Web preview'))}</p>
-  <p id="up-status" role="status" aria-live="polite"></p>
+  <div class="up-status-line"><p id="up-status" role="status" aria-live="polite" tabindex="-1"></p>
+  <button class="flat" id="up-download" type="button" hidden>${U('前往下载','Get update')}</button></div>
   <div class="up-actions"><button class="primary" id="up-check" type="button">${U('检查更新','Check for updates')}</button>
-  <button id="up-open" type="button">${U('前往 GitHub','Open GitHub')}</button></div>
+  <button class="flat" id="up-settings-button" type="button" aria-expanded="false" aria-controls="up-settings">${U('更新设置','Update settings')}</button></div>
+  <section class="up-page" id="up-main">
   <label class="up-auto"><span>${U('打开 App 时自动检查（每天最多一次）','Check on app launch (at most daily)')}</span>
-  <input id="up-auto" type="checkbox" role="switch"></label>`;
+  <input id="up-auto" type="checkbox"><span class="checkbox-visual" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.2 8.2 6.1 12.1 13.8 3.9"/></svg></span></label></section>
+  <section class="up-page" id="up-settings" hidden aria-labelledby="up-repo-label">
+  <div><p id="up-repo-label">${U('仓库地址','Repository address')}</p>
+  <p id="up-repo-address">${esc(native?.updateRepository?.()||'https://github.com/fig-tea/ByThen')}</p></div>
+  <button class="flat" id="up-back" type="button">${U('返回','Back')}</button></section>`;
  q('#up-close').onclick=()=>updateDialog.close();
- q('#up-check').onclick=()=>{native.checkForUpdate();paintUpdates()};
- q('#up-open').onclick=()=>native.openReleasePage();
+ q('#up-check').onclick=()=>{
+   if(!q('#up-settings').hidden){showUpdateSettings(false);q('#up-status').focus({preventScroll:true})}
+   native.checkForUpdate();paintUpdates();
+ };
+ q('#up-settings-button').onclick=()=>showUpdateSettings(q('#up-settings').hidden);
+ q('#up-back').onclick=()=>showUpdateSettings(false);
+ q('#up-download').onclick=()=>native.openReleasePage();
  q('#up-auto').onchange=e=>{native.setUpdateAuto(e.target.checked);paintUpdates()};
  updateDialog.showModal();paintUpdates();
 }
+updateDialog.addEventListener('cancel',e=>{if(!q('#up-settings').hidden){e.preventDefault();showUpdateSettings(false)}});
 updateDialog.addEventListener('close',()=>window.todoSync?.());
 function outsideUpdates(e){
  const rect=updateDialog.getBoundingClientRect();
@@ -629,7 +670,8 @@ updateDialog.addEventListener('click',e=>{
  if(dismiss)updateDialog.close();
 });
 window.todoUpdateResult=result=>{lastUpdate=result;paintUpdates()};
-const qualifies=(dx,dy,width)=>Math.abs(dx)>=width/2&&Math.abs(dx)>=Math.abs(dy)*1.7;
+const swipeThreshold=width=>Math.min(112,Math.max(64,width*.28));
+const qualifies=(dx,dy,width)=>Math.abs(dx)>=swipeThreshold(width)&&Math.abs(dx)>=Math.abs(dy)*1.7;
 let swipe=null, suppressTapUntil=0, touchHold=null;
 const hint=q('#swipe-hint'), hintText=q('#swipe-label');
 function releaseTouch(){touchHold?.el.removeAttribute('data-touch-held');touchHold=null}
@@ -642,7 +684,7 @@ document.addEventListener('pointerdown',e=>{
    const el=e.target.closest('.check-hit,button:enabled,#updates .up-auto:not([data-disabled])');
    if(el){releaseTouch();touchHold={id:e.pointerId,el,x:e.clientX,y:e.clientY};el.setAttribute('data-touch-held','')}
  }
- if(!idle()||!page.contains(e.target)||e.clientX<18||e.clientX>window.innerWidth-18)return;
+ if(widgetAdd||!idle()||!page.contains(e.target)||e.clientX<18||e.clientX>window.innerWidth-18)return;
  swipe={id:e.pointerId,x:e.clientX,y:e.clientY,width:page.getBoundingClientRect().width,direction:0};
 },{passive:true});
 window.addEventListener('pointermove',e=>{
@@ -657,7 +699,7 @@ window.addEventListener('pointermove',e=>{
  const distance=Math.max(0,dx*swipe.direction);
  const ready=qualifies(distance,dy,swipe.width);
  hint.hidden=false;hint.toggleAttribute('data-ready',ready);
- hint.style.setProperty('--swipe-part',Math.min(100,distance*200/swipe.width)+'%');
+ hint.style.setProperty('--swipe-part',Math.min(100,distance*100/swipeThreshold(swipe.width))+'%');
  hintText.textContent=swipe.direction===1?(ready?U('松手切换皮肤','Release to choose a theme'):U('继续右滑','Swipe a little further')):
    (ready?U('松手查看软件更新','Release for updates'):U('继续左滑','Swipe a little further'));
 },{passive:true});
@@ -694,7 +736,7 @@ window.todoSync=()=>{
 window.todoQuickAdd=()=>{if(idle())q('#add').click()};
 window.todoOpen=id=>{if(idle()){window.todoSync();const i=data.findIndex(x=>x.id===id);if(i>=0)showDetails(i)}};
 window.todoBack=()=>{
- if(updateDialog.open){updateDialog.close();return true}
+ if(updateDialog.open){backFromUpdates();return true}
  if(picker.open){picker.close();return true}
  if(skinDialog.open){skinDialog.close();return true}
  if(d.open){if(d.dataset.view==='delete')showDetails(Number(d.dataset.deleteIndex),'#detail-delete');else d.close();return true}

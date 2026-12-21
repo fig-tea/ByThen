@@ -18,5 +18,5 @@
         android:text="@string/widget_initial_status"/>
     <ListView android:id="@+id/widget_rows" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1"
-        android:divider="@null" android:dividerHeight="0dp" android:scrollbars="vertical" />
+        android:divider="@null" android:dividerHeight="0dp" android:scrollbars="vertical" android:overScrollMode="never" />
 </LinearLayout>

@@ -13,7 +13,8 @@ import java.util.regex.Pattern;
 import javax.net.ssl.HttpsURLConnection;
 
 final class UpdateChecks {
-    static final String RELEASES = "https://github.com/fig-tea/ByThen/releases";
+    static final String REPOSITORY = "https://github.com/fig-tea/ByThen";
+    static final String RELEASES = REPOSITORY + "/releases";
     private static final String API = "https://api.github.com/repos/fig-tea/ByThen/releases?per_page=30";
     private static final Pattern VERSION = Pattern.compile("v?[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}");
     private static final long DAY_MS = 86400000L;

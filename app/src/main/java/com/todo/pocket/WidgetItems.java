@@ -16,6 +16,13 @@ final class WidgetItems {
         this.due=due;this.group=group;this.child=child;this.expanded=expanded;this.done=done;this.summary=summary;
     }
 
+    // Group and its collapsed preview keep one identity; each step keeps its own.
+    long stableId(){
+        long value=0xcbf29ce484222325L;
+        for(int i=0;i<id.length();i++)value=(value^id.charAt(i))*0x100000001b3L;
+        return (value^(group?-1:step))*0x100000001b3L;
+    }
+
     static java.util.LinkedHashSet<String> openIds(String saved){
         java.util.LinkedHashSet<String> ids=new java.util.LinkedHashSet<>();
         if(saved==null||saved.isEmpty())return ids;

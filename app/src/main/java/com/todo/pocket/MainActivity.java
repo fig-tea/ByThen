@@ -153,6 +153,7 @@ public class MainActivity extends Activity {
         }
     private final class Bridge {
         @JavascriptInterface public String updateVersion(){return updates==null?"":versionName();}
+        @JavascriptInterface public String updateRepository(){return updates==null?"":UpdateChecks.REPOSITORY;}
         @JavascriptInterface public boolean updateAuto(){return updates!=null&&updates.auto();}
         @JavascriptInterface public void setUpdateAuto(boolean enabled){if(updates!=null)updates.setAuto(enabled);}
         @JavascriptInterface public void checkForUpdate(){checkUpdate(false);}
