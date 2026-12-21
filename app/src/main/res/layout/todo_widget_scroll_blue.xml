@@ -5,16 +5,16 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="34dp" android:gravity="center_vertical"
         android:orientation="horizontal" android:paddingEnd="4dp">
         <TextView android:id="@+id/widget_title" android:layout_width="0dp" android:layout_height="match_parent"
-            android:layout_weight="1" android:gravity="center_vertical" android:textColor="#53635B"
+            android:layout_weight="1" android:gravity="center_vertical" android:textColor="@color/app_blue_muted"
             android:singleLine="true" android:textSize="12sp"/>
         <TextView android:id="@+id/widget_add" android:layout_width="35dp" android:layout_height="31dp"
             android:background="@drawable/widget_blue_add" android:gravity="center" android:text="+"
-            android:includeFontPadding="false" android:textColor="#358B76" android:textSize="24sp"/>
+            android:includeFontPadding="false" android:textColor="@color/app_blue_add_ink" android:textSize="24sp"/>
     </LinearLayout>
     <TextView android:id="@+id/widget_rule" android:layout_width="match_parent" android:layout_height="1dp"
-        android:background="#BCC8DC" android:importantForAccessibility="no"/>
+        android:background="@color/app_blue_line" android:importantForAccessibility="no"/>
     <TextView android:id="@+id/widget_empty" android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:gravity="center_vertical" android:textColor="#53635B" android:textSize="13sp"
+        android:layout_weight="1" android:gravity="center_vertical" android:textColor="@color/app_blue_muted" android:textSize="13sp"
         android:text="@string/widget_initial_status"/>
     <ListView android:id="@+id/widget_rows" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1"

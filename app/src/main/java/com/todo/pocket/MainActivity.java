@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
                 if(PAGE.equals(url)){ready=true;dispatch();checkUpdate(true);}
             }
         });
-        web.setBackgroundColor(isWidgetAdd()?Color.TRANSPARENT:Color.parseColor("blue".equals(TaskStore.prefs(this).getString("preview_skin","mint"))?"#EDF1F8":"#FCFDFA"));
+        web.setBackgroundColor(isWidgetAdd()?Color.TRANSPARENT:AppTheme.background(this));
         setContentView(web);
         TaskStore.prefs(this).registerOnSharedPreferenceChangeListener(listener);
         web.loadUrl(PAGE);
@@ -117,8 +117,7 @@ public class MainActivity extends Activity {
         }
     }
     private void updateBars(){
-        boolean blue="blue".equals(TaskStore.prefs(this).getString("preview_skin","mint"));
-        int bg=Color.parseColor(blue?"#EDF1F8":"#FCFDFA");
+        int bg=AppTheme.background(this);
         getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR |
             (Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0));
@@ -181,11 +180,11 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public String language(){return Locale.getDefault().toLanguageTag();}
-        @JavascriptInterface public String skin(){return TaskStore.prefs(MainActivity.this).getString("preview_skin","mint");}
+        @JavascriptInterface public String skin(){return AppTheme.current(MainActivity.this);}
         @JavascriptInterface public void setSkin(String skin){
             if (isWidgetAdd()||!"mint".equals(skin)&&!"blue".equals(skin))return;
-            TaskStore.prefs(MainActivity.this).edit().putString("preview_skin",skin).apply();
-            runOnUiThread(()->updateBars());
+            TaskStore.prefs(MainActivity.this).edit().putString(AppTheme.KEY,skin).apply();
+            runOnUiThread(()->{updateBars();if(web!=null)web.setBackgroundColor(AppTheme.background(MainActivity.this));});
             TodoWidget.refresh(MainActivity.this);
         }
         @JavascriptInterface public String newId(){return UUID.randomUUID().toString();}

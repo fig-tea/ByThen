@@ -6,7 +6,7 @@
             android:scaleType="center" android:src="@drawable/widget_box"/>
         <TextView android:id="@+id/widget_task" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:gravity="center_vertical" android:ellipsize="end" android:maxLines="1"
-            android:textColor="#232A26" android:textSize="13sp"/>
+            android:textColor="@color/app_mint_ink" android:textSize="13sp"/>
         <ImageView android:id="@+id/widget_toggle" android:layout_width="26dp" android:layout_height="match_parent"
             android:scaleType="center" android:src="@drawable/widget_down"/>
         <LinearLayout android:id="@+id/widget_dates" android:layout_width="46dp" android:layout_height="match_parent"

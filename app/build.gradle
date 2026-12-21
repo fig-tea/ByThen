@@ -14,3 +14,13 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 }
+
+def appThemeResources = layout.buildDirectory.dir('generated/appTheme/res')
+def exportAppTheme = tasks.register('exportAppTheme', Exec) {
+    def script = rootProject.file('tools/export-app-theme.py')
+    inputs.files(script, file('src/main/assets/index.html'))
+    outputs.dir(appThemeResources)
+    commandLine 'python3', script, appThemeResources.get().asFile
+}
+android.sourceSets.main.res.srcDir(appThemeResources)
+tasks.named('preBuild').configure { dependsOn(exportAppTheme) }

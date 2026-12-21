@@ -24,7 +24,7 @@ public final class TodoWidget extends AppWidgetProvider {
         if(!opened.remove(id))opened.add(id);
         TaskStore.prefs(c).edit().putString(expansionKey(widget),new org.json.JSONArray(opened).toString()).apply();
     }
-    static boolean isBlue(Context c){return "blue".equals(TaskStore.prefs(c).getString("preview_skin","mint"));}
+    
     static boolean isChinese(){return "zh".equals(java.util.Locale.getDefault().getLanguage());}
 
     static void refresh(Context c){
@@ -54,8 +54,8 @@ public final class TodoWidget extends AppWidgetProvider {
 
     private static void render(Context c,AppWidgetManager m,int[] ids){
         if(ids.length==0)return;
-        boolean blue=isBlue(c),zh=isChinese();
-        WidgetRows.Palette p=new WidgetRows.Palette(blue);
+        boolean blue=AppTheme.isBlue(c),zh=isChinese();
+        WidgetRows.Palette p=new WidgetRows.Palette(c,blue);
         int flags=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
         PendingIntent open=PendingIntent.getActivity(c,0,new Intent(c,MainActivity.class),flags);
         PendingIntent add=PendingIntent.getActivity(c,1,new Intent(c,WidgetAddActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),flags);

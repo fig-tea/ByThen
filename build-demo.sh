@@ -15,9 +15,11 @@ mkdir -p "$out"
 rm -rf "$out/gen" "$out/classes" "$out/dex"
 mkdir -p "$out"/{gen,classes,dex}
 "$bt/aapt2" compile --dir app/src/main/res -o "$out/res.zip"
+python3 tools/export-app-theme.py "$out/app-theme-res"
+"$bt/aapt2" compile --dir "$out/app-theme-res" -o "$out/app-theme.zip"
 "$bt/aapt2" link -I "$jar" --manifest app/src/main/AndroidManifest.xml \
   "${preview_manifest[@]}" --java "$out/gen" --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 3 --version-name 0.3-stage-preview -o "$out/resources.apk" "$out/res.zip"
+  --version-code 3 --version-name 0.3-stage-preview -A app/src/main/assets -o "$out/resources.apk" "$out/res.zip" "$out/app-theme.zip"
 mapfile -t files < <(find app/src/main/java "$out/gen" -name '*.java' | sort)
 "${java_bin}javac" -encoding UTF-8 -source 8 -target 8 -bootclasspath "$jar:$bt/core-lambda-stubs.jar" -d "$out/classes" "${files[@]}"
 (cd "$out/classes" && "${java_bin}jar" cf "$out/classes.jar" .)

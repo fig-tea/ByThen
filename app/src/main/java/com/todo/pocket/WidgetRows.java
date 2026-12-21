@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -17,16 +16,18 @@ import java.util.List;
 
 public final class WidgetRows extends RemoteViewsService {
     static final class Palette {
-        final int text,muted,rule,icon,percent,fill,track,outline;
+        final int text,muted,rule,percent,fill,track,outline;
         final boolean blue;
-        Palette(boolean blue){
+        Palette(Context c,boolean blue){
             this.blue=blue;
-            text=color(blue?"#202B3F":"#232A26");muted=color(blue?"#4E5E77":"#53635B");
-            rule=color(blue?"#BCC8DC":"#D8E9E2");icon=color(blue?"#002FD1":"#358B76");
-            percent=color(blue?"#002FD1":"#2C806C");fill=color(blue?"#6893EB":"#7EDACA");
-            track=color(blue?"#DCE5FF":"#DDF5E8");outline=color(blue?"#ABBADD":"#BFDED4");
+            text=c.getColor(blue?R.color.app_blue_ink:R.color.app_mint_ink);
+            muted=c.getColor(blue?R.color.app_blue_muted:R.color.app_mint_muted);
+            rule=c.getColor(blue?R.color.app_blue_line:R.color.app_mint_line);
+            percent=c.getColor(blue?R.color.app_blue_stage_percent:R.color.app_mint_stage_percent);
+            fill=c.getColor(blue?R.color.app_blue_stage_fill:R.color.app_mint_stage_fill);
+            track=c.getColor(blue?R.color.app_blue_track:R.color.app_mint_track);
+            outline=c.getColor(blue?R.color.app_blue_stage_outline:R.color.app_mint_stage_outline);
         }
-        static int color(String hex){return Color.parseColor(hex);}
     }
     @Override public RemoteViewsFactory onGetViewFactory(Intent intent){
         final int widget=intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,AppWidgetManager.INVALID_APPWIDGET_ID);
@@ -35,7 +36,7 @@ public final class WidgetRows extends RemoteViewsService {
             private Palette palette;
             @Override public void onCreate(){}
             @Override public void onDataSetChanged(){
-                palette=new Palette(TodoWidget.isBlue(WidgetRows.this));
+                palette=new Palette(WidgetRows.this,AppTheme.isBlue(WidgetRows.this));
                 items=WidgetItems.build(MainActivity.readTasks(WidgetRows.this),TodoWidget.expanded(WidgetRows.this,widget));
             }
             @Override public void onDestroy(){items=Collections.emptyList();}
@@ -76,13 +77,14 @@ public final class WidgetRows extends RemoteViewsService {
         r.setOnClickFillInIntent(R.id.widget_task,open);
         if(!t.summary){
             String checkName=t.group?t.stepTitle:t.title;
-            r.setImageViewResource(R.id.widget_check,t.done?(palette.blue?R.drawable.widget_box_done_blue:R.drawable.widget_box_done):R.drawable.widget_box);
+            r.setImageViewResource(R.id.widget_check,t.done?(palette.blue?R.drawable.widget_box_done_blue:R.drawable.widget_box_done):(palette.blue?R.drawable.widget_box_blue:R.drawable.widget_box));
             r.setContentDescription(R.id.widget_check,(t.done?(zh?"撤销完成：":"Undo completion: "):(zh?"完成：":"Complete: "))+checkName);
             r.setOnClickFillInIntent(R.id.widget_check,new Intent().putExtra("op","done").putExtra("id",t.id)
                 .putExtra("step",t.step).putExtra("stepTitle",t.stepTitle).putExtra("due",t.due).putExtra("wasDone",t.done));
         }
         if(t.group){
-            r.setImageViewResource(R.id.widget_toggle,t.expanded?R.drawable.widget_up:R.drawable.widget_down);
+            r.setImageViewResource(R.id.widget_toggle,t.expanded?(palette.blue?R.drawable.widget_up_blue:R.drawable.widget_up)
+                :(palette.blue?R.drawable.widget_down_blue:R.drawable.widget_down));
             r.setContentDescription(R.id.widget_toggle,(zh?(t.expanded?"收起：":"展开："):(t.expanded?"Collapse: ":"Expand: "))+t.title);
             r.setOnClickFillInIntent(R.id.widget_toggle,new Intent().putExtra("op","expand").putExtra("id",t.id));
             r.setViewVisibility(R.id.widget_short_meter_area,t.summary?View.VISIBLE:View.GONE);

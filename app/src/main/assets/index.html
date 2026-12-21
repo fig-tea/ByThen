@@ -40,9 +40,7 @@ article:has(.head){padding:14px 0}
 .date-line{display:flex;align-items:center;gap:7px}.date-line svg{flex:none;color:var(--muted)}
 
 main{touch-action:pan-y pinch-zoom}
-[data-skin=blue]{--bg:#EDF1F8;--ink:#202B3F;--muted:#4E5E77;--line:#BCC8DC;--track:#DCE5FF;--blue:#002FD1;--canvas:#dce4f0;--sheet:#f6f8fc}
-[data-skin=blue] .fab{background:#DCE5FF;border-color:#b9c9f4}
-[data-skin=blue] .checkbox-visual svg{stroke:var(--blue)}
+[data-skin=blue]{--canvas:#dce4f0;--sheet:#f6f8fc}
 #skins{position:fixed;inset:auto 0 0;margin:0 auto;width:min(390px,100%);min-height:min(44dvh,350px);max-height:85dvh;border-radius:22px 22px 0 0;padding:20px 20px max(22px,env(safe-area-inset-bottom));box-shadow:0 -6px 26px #1a242010}
 #skins .sheet-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}#skins h2{margin:0}#skins p{color:var(--muted);font-size:14px;margin:0 0 18px}
 #skins .choices{display:grid;gap:8px}
@@ -77,7 +75,6 @@ button[aria-pressed=true].day,#skins .choice[aria-pressed=true]{border-color:var
 
 /* Stage groups: long meter when collapsed, compact meter beside the expanded title. */
 :root{--stage-fill:#79caba;--stage-outline:#B7CCC2}
-[data-skin=blue]{--stage-fill:#6893eb;--stage-outline:#ABBADD}
 .stage-group{padding:12px 0 13px}
 .stage-group .stage-row{min-height:52px;padding:9px 0}
 .stage-group .left{align-items:center}
@@ -164,26 +161,36 @@ button.stage-undo[data-touch-held]:enabled{background:transparent}
 
 /* Mint: one brand fill, separate high-contrast ink and control strokes. */
 [data-skin=mint]{
- --bg:#FCFDFA;--sheet:#FEFEFC;--canvas:#F0F4EF;
- --ink:#232A26;--muted:#53635B;--line:#D8E9E2;
- --mint:#B4EBDD;--mint-ink:#215F50;--mint-line:#428F80;--mint-tint:#F2FBF8;
- --blue:var(--mint-ink);--track:#DDF5E8;--stage-fill:#7EDACA;--stage-outline:#BFDED4;
- --mint-icon:#358B76;--mint-control-edge:#9FDCCD;--mint-percent:#2C806C;
+ --sheet:#FEFEFC;--canvas:#F0F4EF;
+ --mint:var(--add-fill);--mint-ink:var(--blue);--mint-line:#428F80;--mint-tint:#F2FBF8;
  --feedback-hover:#EDF9F5;--feedback-down:#D3F2E9;
  --primary-hover:#A7E4D5;--primary-down:#96DACA;
  --error:#963B43;
 }
-[data-skin=mint] .fab{background:var(--mint);border-color:var(--mint-control-edge);color:var(--mint-icon)}
+/* App palettes: the Android build exports these same tokens to the widget resources. */
+/* shared-app-palette:begin */
+[data-skin=mint]{
+ --bg:#FCFDFA;--ink:#232A26;--muted:#53635B;--line:#D8E9E2;--blue:#215F50;
+ --add-fill:#B4EBDD;--add-edge:#9FDCCD;--add-ink:#358B76;--check-edge:#78867F;
+ --track:#DDF5E8;--stage-fill:#7EDACA;--stage-outline:#BFDED4;--stage-percent:#2C806C;
+}
+[data-skin=blue]{
+ --bg:#EDF1F8;--ink:#202B3F;--muted:#4E5E77;--line:#BCC8DC;--blue:#002FD1;
+ --add-fill:#DCE5FF;--add-edge:#B9C9F4;--add-ink:#002FD1;--check-edge:#777F79;
+ --track:#DCE5FF;--stage-fill:#6893EB;--stage-outline:#ABBADD;--stage-percent:#002FD1;
+}
+/* shared-app-palette:end */
+[data-skin] .fab{background:var(--add-fill);border-color:var(--add-edge);color:var(--add-ink)}
+[data-skin] .stage-percent{color:var(--stage-percent)}
+[data-skin] .checkbox-visual{border-color:var(--check-edge)}
+[data-skin] .checkbox-visual svg{stroke:var(--blue)}
 [data-skin=mint] .primary{background:var(--mint);border-color:transparent;color:var(--mint-ink)}
 [data-skin=mint] .stage-bar .fill{border-radius:0}
-[data-skin=mint] .stage-percent{color:var(--mint-percent)}
 @media(hover:hover) and (pointer:fine){
  [data-skin=mint] .fab:enabled:hover,[data-skin=mint] .primary:enabled:hover{background:var(--primary-hover)}
 }
-[data-skin=mint] .fab:enabled:active,[data-skin=mint] .fab[data-touch-held]{background:var(--primary-down);border-color:var(--mint-control-edge)}
+[data-skin=mint] .fab:enabled:active,[data-skin=mint] .fab[data-touch-held]{background:var(--primary-down);border-color:var(--add-edge)}
 [data-skin=mint] .primary:enabled:active,[data-skin=mint] .primary[data-held],[data-skin=mint] .primary[data-touch-held]{background:var(--primary-down);border-color:transparent}
-[data-skin=mint] .checkbox-visual{border-color:#78867F}
-[data-skin=mint] .checkbox-visual svg{stroke:var(--blue)}
 [data-skin=mint] dialog::backdrop{background:#1F32293D}
 [data-skin=mint] .date-trigger,[data-skin=mint] form input:not([type=hidden]),
 [data-skin=mint] .clock-parts input{background:var(--sheet);border-color:#D2DFD9}
@@ -229,13 +236,28 @@ button.stage-undo[data-touch-held]:enabled{background:transparent}
 #updates[open]{display:grid;align-content:start;gap:12px}
 #updates h2,#updates p{margin:0}
 #updates .up-actions{display:flex;flex-wrap:wrap;gap:8px}
-#updates .up-actions button,#updates .up-auto{min-height:44px}
-#updates .up-auto{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--ink)}
-#updates .up-auto input{min-width:20px;min-height:20px;accent-color:var(--blue)}
-#updates details{border-top:1px solid var(--line);padding-top:10px}
-#updates summary{cursor:pointer;padding:5px 0}
+#updates button,#updates summary,#updates .up-auto{min-height:44px}
+#updates #up-close{min-width:44px;padding:0;border-color:transparent;font-size:23px;line-height:1}
+#updates .up-auto{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--ink);padding:0 8px;border-radius:8px}
+#updates .up-auto:not([data-disabled]),#updates summary,#updates button:enabled{cursor:pointer}
+#updates .up-auto[data-disabled],#updates button:disabled{opacity:.53;cursor:default;transform:none}
+#updates #up-check[aria-busy=true]{opacity:.76;cursor:progress}
+#updates .up-auto input{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:var(--blue)}
+#updates details{border-top:1px solid var(--line);padding-top:4px}
+#updates summary{box-sizing:border-box;align-content:center;padding:8px;border-radius:8px;}
 #updates .up-access{display:grid;gap:8px;margin-top:8px}
-#updates #up-token{width:100%;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:8px;color:var(--ink);background:var(--sheet)}
+#updates #up-token{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px;color:var(--ink);background:var(--sheet)}
+#updates button:focus-visible,#updates summary:focus-visible,
+#updates .up-auto:has(input:focus-visible),#updates #up-token:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#updates .up-auto input:focus-visible{outline:none}
+#updates :is(summary,.up-auto){touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .14s}
+@media(hover:hover) and (pointer:fine){
+ #updates button:enabled:not(.primary):hover,#updates summary:hover,#updates .up-auto:not([data-disabled]):hover{background:var(--feedback-hover)}
+}
+#updates button:enabled:not(.primary):is(:active,[data-held],[data-touch-held]),
+#updates summary:is(:active,[data-held],[data-touch-held]),
+#updates .up-auto:not([data-disabled]):is(:active,[data-held],[data-touch-held]){background:var(--feedback-down)}
+@media(prefers-reduced-motion:reduce){#updates :is(summary,.up-auto){transition:none}}
 #updates #up-status{min-height:1.4em}
 html[data-widget-add],html[data-widget-add] body{background:transparent!important}
 html[data-widget-add] main,html[data-widget-add] #swipe-hint{display:none!important}
@@ -531,11 +553,14 @@ applySkin(choice);
 let feedbackHeld=null;
 function releaseFeedback(){feedbackHeld?.removeAttribute('data-held');feedbackHeld=null}
 document.addEventListener('keydown',e=>{
- if(e.code!=='Space'||e.repeat)return;
- const el=e.target.closest('button,.check-hit');
+ if(e.repeat)return;
+ const updateControl=e.target.closest('#updates button,#updates summary,#updates #up-auto');
+ if(e.code!=='Space'&&!(e.key==='Enter'&&updateControl&&updateControl.tagName!=='INPUT'))return;
+ const el=updateControl?.id==='up-auto'?updateControl.closest('.up-auto'):updateControl||e.target.closest('button,.check-hit');
+ if(updateControl?.disabled)return;
  if(el){releaseFeedback();feedbackHeld=el;el.setAttribute('data-held','')}
 });
-document.addEventListener('keyup',e=>{if(e.code==='Space')releaseFeedback()});
+document.addEventListener('keyup',e=>{if(e.code==='Space'||e.key==='Enter')releaseFeedback()});
 document.addEventListener('focusout',releaseFeedback);
 window.addEventListener('blur',releaseFeedback);
 function showSkins(){
@@ -563,17 +588,23 @@ function updateStatus(){
   access:U('无法访问仓库，请检查令牌权限或有效期。','Can’t access the repository. Check token permissions and expiration.'),
   limited:U('GitHub 请求过多，请稍后再试。','GitHub rate limit reached. Try again later.'),
   network:U('检查失败，请检查网络后重试。','Check failed. Check your connection and try again.'),
-  browser:U('无法打开浏览器。','Couldn’t open the browser.')
+  browser:U('无法打开 GitHub 页面。','Couldn’t open the browser.')
  })[lastUpdate.state]||U('尚未检查。','Not checked yet.');
 }
 function paintUpdates(){
  if(!updateDialog.open)return;
  const enabled=!!native?.updateConfigured?.(), checking=!!native?.updateChecking?.();
- q('#up-status').textContent=updateStatus();
- q('#up-check').disabled=!enabled||checking;
+ const status=q('#up-status'), check=q('#up-check');
+ const statusText=updateStatus();
+ if(status.textContent!==statusText)status.textContent=statusText;
+ check.disabled=!enabled||checking;
+ check.setAttribute('aria-busy',String(checking));
+ check.textContent=checking?U('正在检查…','Checking…'):U('检查更新','Check for updates');
+ q('.up-auto').toggleAttribute('data-disabled',!enabled);
  q('#up-auto').disabled=!enabled;
  q('#up-auto').checked=!!native?.updateAuto?.();
- q('#up-save').disabled=!native?.saveUpdateAccess||checking;
+ q('#up-save').disabled=!native?.saveUpdateAccess||checking||!q('#up-token').value.trim();
+ q('#up-token').disabled=!native?.saveUpdateAccess||checking;
  q('#up-clear').disabled=!enabled||checking;
  q('#up-open').disabled=!native?.openReleasePage;
 }
@@ -587,7 +618,7 @@ function showUpdates(){
   <div class="up-actions"><button class="primary" id="up-check" type="button">${U('检查更新','Check for updates')}</button>
   <button id="up-open" type="button">${U('前往 GitHub','Open GitHub')}</button></div>
   <label class="up-auto"><span>${U('打开 App 时自动检查（每天最多一次）','Check on app launch (at most daily)')}</span>
-  <input id="up-auto" type="checkbox"></label>
+  <input id="up-auto" type="checkbox" role="switch"></label>
   <details><summary>${U('设置私有仓库访问','Set up private repository access')}</summary>
    <div class="up-access"><p>${U('使用仅限 ByThen、Contents 只读的 GitHub 细粒度令牌。令牌只加密保存在本机。','Use a fine-grained GitHub token with read-only Contents access to ByThen only. It stays encrypted on this device.')}</p>
    <label for="up-token">${U('GitHub 只读令牌','Read-only GitHub token')}</label>
@@ -598,11 +629,13 @@ function showUpdates(){
  const token=q('#up-token');
  q('#up-close').onclick=()=>updateDialog.close();
  q('#up-check').onclick=()=>{accessNotice='';native.checkForUpdate();paintUpdates()};
+ token.addEventListener('input',paintUpdates);
+ token.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!q('#up-save').disabled){e.preventDefault();q('#up-save').click()}});
  q('#up-open').onclick=()=>{accessNotice='';native.openReleasePage()};
  q('#up-auto').onchange=e=>{native.setUpdateAuto(e.target.checked);paintUpdates()};
  q('#up-save').onclick=()=>{
-  const ok=native.saveUpdateAccess(token.value);token.value='';
-  if(ok)lastUpdate=null;
+  const ok=native.saveUpdateAccess(token.value);
+  if(ok){token.value='';lastUpdate=null;}
   accessNotice=ok?U('已保存。现在可以检查更新。','Saved. You can now check for updates.'):
    U('令牌未保存，请检查格式后重试。','Token not saved. Check the format and try again.');
   paintUpdates();
@@ -616,10 +649,17 @@ function showUpdates(){
  updateDialog.showModal();paintUpdates();
 }
 updateDialog.addEventListener('close',()=>{const token=q('#up-token');if(token)token.value='';window.todoSync?.()});
-updateDialog.addEventListener('click',e=>{
- if(e.target!==updateDialog)return;
+function outsideUpdates(e){
  const rect=updateDialog.getBoundingClientRect();
- if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)updateDialog.close();
+ return e.target===updateDialog&&(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom);
+}
+let updateBackdropDown=false;
+updateDialog.addEventListener('pointerdown',e=>{updateBackdropDown=outsideUpdates(e)});
+updateDialog.addEventListener('pointercancel',()=>{updateBackdropDown=false});
+updateDialog.addEventListener('click',e=>{
+ const dismiss=updateBackdropDown&&outsideUpdates(e);
+ updateBackdropDown=false;
+ if(dismiss)updateDialog.close();
 });
 window.todoUpdateResult=result=>{accessNotice='';lastUpdate=result;paintUpdates()};
 const qualifies=(dx,dy,width)=>Math.abs(dx)>=width/2&&Math.abs(dx)>=Math.abs(dy)*1.7;
@@ -632,7 +672,7 @@ document.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return;
  suppressTapUntil=0;
  if(e.pointerType!=='mouse'){
-   const el=e.target.closest('.check-hit,button:enabled');
+   const el=e.target.closest('.check-hit,button:enabled,#updates summary,#updates .up-auto:not([data-disabled])');
    if(el){releaseTouch();touchHold={id:e.pointerId,el,x:e.clientX,y:e.clientY};el.setAttribute('data-touch-held','')}
  }
  if(!idle()||!page.contains(e.target)||e.clientX<18||e.clientX>window.innerWidth-18)return;

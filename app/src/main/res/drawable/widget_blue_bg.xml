@@ -1,1 +1,1 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#EDF1F8"/><corners android:radius="17dp"/></shape>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="@color/app_blue_bg"/><corners android:radius="17dp"/></shape>
