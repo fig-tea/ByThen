@@ -1,0 +1,10 @@
+<resources>
+  <style name="WidgetFastScrollMint" parent="@android:style/Widget.Material.FastScroll">
+    <item name="android:fastScrollThumbDrawable">@drawable/widget_scroll_thumb</item>
+    <item name="android:fastScrollTrackDrawable">@drawable/widget_scroll_track</item>
+  </style>
+  <style name="WidgetFastScrollBlue" parent="@android:style/Widget.Material.FastScroll">
+    <item name="android:fastScrollThumbDrawable">@drawable/widget_blue_scroll</item>
+    <item name="android:fastScrollTrackDrawable">@drawable/widget_blue_scroll_track</item>
+  </style>
+</resources>

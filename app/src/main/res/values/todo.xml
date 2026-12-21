@@ -1,0 +1,29 @@
+<resources>
+  <string name="app_name">待办 · 交互试用</string>
+  <style name="TodoTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:fontFamily">sans</item>
+    <item name="android:colorAccent">#002FD1</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:statusBarColor">#FCFDFA</item>
+    <item name="android:navigationBarColor">#FCFDFA</item>
+    <item name="android:windowLightNavigationBar">true</item>
+    <item name="android:windowBackground">#FCFDFA</item>
+  </style>
+  <style name="TodoWidgetAddTheme" parent="TodoTheme">
+    <item name="android:windowIsTranslucent">true</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:backgroundDimEnabled">false</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">false</item>
+  </style>
+  <style name="TodoThemeNight" parent="android:style/Theme.Material.NoActionBar">
+    <item name="android:fontFamily">sans</item>
+    <item name="android:colorAccent">#A8B8FF</item>
+    <item name="android:statusBarColor">#202124</item>
+    <item name="android:navigationBarColor">#202124</item>
+    <item name="android:windowBackground">#202124</item>
+  </style>
+</resources>

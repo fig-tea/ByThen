@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.todo.pocket'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.todo.pocket'
+        minSdk 24
+        targetSdk 34
+        versionCode 3
+        versionName '0.3-stage-preview'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
