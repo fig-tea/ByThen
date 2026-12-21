@@ -236,28 +236,24 @@ button.stage-undo[data-touch-held]:enabled{background:transparent}
 #updates[open]{display:grid;align-content:start;gap:12px}
 #updates h2,#updates p{margin:0}
 #updates .up-actions{display:flex;flex-wrap:wrap;gap:8px}
-#updates button,#updates summary,#updates .up-auto{min-height:44px}
+#updates button,#updates .up-auto{min-height:44px}
 #updates #up-close{min-width:44px;padding:0;border-color:transparent;font-size:23px;line-height:1}
 #updates .up-auto{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--ink);padding:0 8px;border-radius:8px}
-#updates .up-auto:not([data-disabled]),#updates summary,#updates button:enabled{cursor:pointer}
+#updates .up-auto:not([data-disabled]),#updates button:enabled{cursor:pointer}
 #updates .up-auto[data-disabled],#updates button:disabled{opacity:.53;cursor:default;transform:none}
 #updates #up-check[aria-busy=true]{opacity:.76;cursor:progress}
 #updates .up-auto input{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:var(--blue)}
-#updates details{border-top:1px solid var(--line);padding-top:4px}
-#updates summary{box-sizing:border-box;align-content:center;padding:8px;border-radius:8px;}
-#updates .up-access{display:grid;gap:8px;margin-top:8px}
-#updates #up-token{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px;color:var(--ink);background:var(--sheet)}
-#updates button:focus-visible,#updates summary:focus-visible,
-#updates .up-auto:has(input:focus-visible),#updates #up-token:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#updates button:focus-visible,
+#updates .up-auto:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
 #updates .up-auto input:focus-visible{outline:none}
-#updates :is(summary,.up-auto){touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .14s}
+#updates .up-auto{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .14s}
 @media(hover:hover) and (pointer:fine){
- #updates button:enabled:not(.primary):hover,#updates summary:hover,#updates .up-auto:not([data-disabled]):hover{background:var(--feedback-hover)}
+ #updates button:enabled:not(.primary):hover,#updates .up-auto:not([data-disabled]):hover{background:var(--feedback-hover)}
 }
 #updates button:enabled:not(.primary):is(:active,[data-held],[data-touch-held]),
-#updates summary:is(:active,[data-held],[data-touch-held]),
+
 #updates .up-auto:not([data-disabled]):is(:active,[data-held],[data-touch-held]){background:var(--feedback-down)}
-@media(prefers-reduced-motion:reduce){#updates :is(summary,.up-auto){transition:none}}
+@media(prefers-reduced-motion:reduce){#updates .up-auto{transition:none}}
 #updates #up-status{min-height:1.4em}
 html[data-widget-add],html[data-widget-add] body{background:transparent!important}
 html[data-widget-add] main,html[data-widget-add] #swipe-hint{display:none!important}
@@ -554,7 +550,7 @@ let feedbackHeld=null;
 function releaseFeedback(){feedbackHeld?.removeAttribute('data-held');feedbackHeld=null}
 document.addEventListener('keydown',e=>{
  if(e.repeat)return;
- const updateControl=e.target.closest('#updates button,#updates summary,#updates #up-auto');
+ const updateControl=e.target.closest('#updates button,#updates #up-auto');
  if(e.code!=='Space'&&!(e.key==='Enter'&&updateControl&&updateControl.tagName!=='INPUT'))return;
  const el=updateControl?.id==='up-auto'?updateControl.closest('.up-auto'):updateControl||e.target.closest('button,.check-hit');
  if(updateControl?.disabled)return;
@@ -572,12 +568,10 @@ function showSkins(){
 }
 const updateDialog=q('#updates');
 const U=(cn,en)=>zh?cn:en;
-let lastUpdate=null, accessNotice='';
+let lastUpdate=null;
 function updateStatus(){
  if(!native?.updateVersion)return U('网页预览不能检查更新。','Update checks are unavailable in the web preview.');
  if(native.updateChecking())return U('正在检查…','Checking…');
- if(accessNotice)return accessNotice;
- if(!native.updateConfigured())return U('私有仓库尚未授权。也可以在 GitHub 查看。','Private repository access isn’t set up. You can still check on GitHub.');
  if(!lastUpdate)return U('尚未检查。','Not checked yet.');
  const version=lastUpdate.version||'';
  return ({
@@ -585,7 +579,7 @@ function updateStatus(){
   current:U('没有更新。','You’re up to date.'),
   uncompared:U('最新安装包：','Latest APK: ')+version,
   empty:U('还没有带 APK 的发布。','No releases with an APK yet.'),
-  access:U('无法访问仓库，请检查令牌权限或有效期。','Can’t access the repository. Check token permissions and expiration.'),
+  access:U('暂时无法访问 GitHub。','GitHub is temporarily unavailable.'),
   limited:U('GitHub 请求过多，请稍后再试。','GitHub rate limit reached. Try again later.'),
   network:U('检查失败，请检查网络后重试。','Check failed. Check your connection and try again.'),
   browser:U('无法打开 GitHub 页面。','Couldn’t open the browser.')
@@ -593,7 +587,7 @@ function updateStatus(){
 }
 function paintUpdates(){
  if(!updateDialog.open)return;
- const enabled=!!native?.updateConfigured?.(), checking=!!native?.updateChecking?.();
+ const enabled=!!native?.checkForUpdate, checking=!!native?.updateChecking?.();
  const status=q('#up-status'), check=q('#up-check');
  const statusText=updateStatus();
  if(status.textContent!==statusText)status.textContent=statusText;
@@ -603,14 +597,10 @@ function paintUpdates(){
  q('.up-auto').toggleAttribute('data-disabled',!enabled);
  q('#up-auto').disabled=!enabled;
  q('#up-auto').checked=!!native?.updateAuto?.();
- q('#up-save').disabled=!native?.saveUpdateAccess||checking||!q('#up-token').value.trim();
- q('#up-token').disabled=!native?.saveUpdateAccess||checking;
- q('#up-clear').disabled=!enabled||checking;
  q('#up-open').disabled=!native?.openReleasePage;
 }
 function showUpdates(){
  if(widgetAdd||!idle())return;
- accessNotice='';
  updateDialog.innerHTML=`<div class="sheet-title"><h2 id="updates-title">${U('软件更新','Updates')}</h2>
   <button type="button" id="up-close" aria-label="${U('关闭','Close')}" autofocus>×</button></div>
   <p>${U('当前版本','Installed version')} · ${esc(native?.updateVersion?.()||U('网页预览','Web preview'))}</p>
@@ -618,37 +608,14 @@ function showUpdates(){
   <div class="up-actions"><button class="primary" id="up-check" type="button">${U('检查更新','Check for updates')}</button>
   <button id="up-open" type="button">${U('前往 GitHub','Open GitHub')}</button></div>
   <label class="up-auto"><span>${U('打开 App 时自动检查（每天最多一次）','Check on app launch (at most daily)')}</span>
-  <input id="up-auto" type="checkbox" role="switch"></label>
-  <details><summary>${U('设置私有仓库访问','Set up private repository access')}</summary>
-   <div class="up-access"><p>${U('使用仅限 ByThen、Contents 只读的 GitHub 细粒度令牌。令牌只加密保存在本机。','Use a fine-grained GitHub token with read-only Contents access to ByThen only. It stays encrypted on this device.')}</p>
-   <label for="up-token">${U('GitHub 只读令牌','Read-only GitHub token')}</label>
-   <input type="password" id="up-token" autocomplete="off" autocapitalize="none" spellcheck="false">
-   <div class="up-actions"><button id="up-save" type="button">${U('保存令牌','Save token')}</button>
-   <button id="up-clear" type="button">${U('移除令牌','Remove token')}</button></div></div>
-  </details>`;
- const token=q('#up-token');
+  <input id="up-auto" type="checkbox" role="switch"></label>`;
  q('#up-close').onclick=()=>updateDialog.close();
- q('#up-check').onclick=()=>{accessNotice='';native.checkForUpdate();paintUpdates()};
- token.addEventListener('input',paintUpdates);
- token.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!q('#up-save').disabled){e.preventDefault();q('#up-save').click()}});
- q('#up-open').onclick=()=>{accessNotice='';native.openReleasePage()};
+ q('#up-check').onclick=()=>{native.checkForUpdate();paintUpdates()};
+ q('#up-open').onclick=()=>native.openReleasePage();
  q('#up-auto').onchange=e=>{native.setUpdateAuto(e.target.checked);paintUpdates()};
- q('#up-save').onclick=()=>{
-  const ok=native.saveUpdateAccess(token.value);
-  if(ok){token.value='';lastUpdate=null;}
-  accessNotice=ok?U('已保存。现在可以检查更新。','Saved. You can now check for updates.'):
-   U('令牌未保存，请检查格式后重试。','Token not saved. Check the format and try again.');
-  paintUpdates();
- };
- q('#up-clear').onclick=()=>{
-  token.value='';
-  if(native.clearUpdateAccess()){lastUpdate=null;accessNotice=''}
-  else accessNotice=U('未能移除令牌。','Couldn’t remove the token.');
-  paintUpdates();
- };
  updateDialog.showModal();paintUpdates();
 }
-updateDialog.addEventListener('close',()=>{const token=q('#up-token');if(token)token.value='';window.todoSync?.()});
+updateDialog.addEventListener('close',()=>window.todoSync?.());
 function outsideUpdates(e){
  const rect=updateDialog.getBoundingClientRect();
  return e.target===updateDialog&&(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom);
@@ -661,7 +628,7 @@ updateDialog.addEventListener('click',e=>{
  updateBackdropDown=false;
  if(dismiss)updateDialog.close();
 });
-window.todoUpdateResult=result=>{accessNotice='';lastUpdate=result;paintUpdates()};
+window.todoUpdateResult=result=>{lastUpdate=result;paintUpdates()};
 const qualifies=(dx,dy,width)=>Math.abs(dx)>=width/2&&Math.abs(dx)>=Math.abs(dy)*1.7;
 let swipe=null, suppressTapUntil=0, touchHold=null;
 const hint=q('#swipe-hint'), hintText=q('#swipe-label');
@@ -672,7 +639,7 @@ document.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return;
  suppressTapUntil=0;
  if(e.pointerType!=='mouse'){
-   const el=e.target.closest('.check-hit,button:enabled,#updates summary,#updates .up-auto:not([data-disabled])');
+   const el=e.target.closest('.check-hit,button:enabled,#updates .up-auto:not([data-disabled])');
    if(el){releaseTouch();touchHold={id:e.pointerId,el,x:e.clientX,y:e.clientY};el.setAttribute('data-touch-held','')}
  }
  if(!idle()||!page.contains(e.target)||e.clientX<18||e.clientX>window.innerWidth-18)return;

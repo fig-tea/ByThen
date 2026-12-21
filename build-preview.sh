@@ -11,7 +11,7 @@ python3 tools/export-app-theme.py "$out/app-theme-res"
 "$BUILD_TOOLS/aapt2" compile --dir "$out/app-theme-res" -o "$out/app-theme.zip"
 "$BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest app/src/main/AndroidManifest.xml \
   --rename-manifest-package com.todo.pocket.interactionpreview --java "$out/gen" --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 18 --version-name 0.4.14 -A app/src/main/assets -o "$out/resources.apk" "$out/res.zip" "$out/app-theme.zip"
+  --version-code 19 --version-name 0.4.15 -A app/src/main/assets -o "$out/resources.apk" "$out/res.zip" "$out/app-theme.zip"
 mapfile -t files < <(find app/src/main/java "$out/gen" -name '*.java' | sort)
 java -jar "$ECJ_JAR" -encoding UTF-8 -source 1.8 -target 1.8 -proc:none \
   -bootclasspath "$ANDROID_JAR:$BUILD_TOOLS/core-lambda-stubs.jar" -d "$out/classes" "${files[@]}"
@@ -26,5 +26,5 @@ if [[ ! -f "$key" ]]; then
     -alias todopreview -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Todo Interaction Preview"
 fi
 "$BUILD_TOOLS/apksigner" sign --ks "$key" --ks-pass pass:android --key-pass pass:android \
-  --ks-key-alias todopreview --out "$out/ByThen-0.4.14.apk" "$out/aligned.apk"
-"$BUILD_TOOLS/apksigner" verify --min-sdk-version 24 --verbose "$out/ByThen-0.4.14.apk"
+  --ks-key-alias todopreview --out "$out/ByThen-0.4.15.apk" "$out/aligned.apk"
+"$BUILD_TOOLS/apksigner" verify --min-sdk-version 24 --verbose "$out/ByThen-0.4.15.apk"

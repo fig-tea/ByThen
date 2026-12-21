@@ -153,11 +153,8 @@ public class MainActivity extends Activity {
         }
     private final class Bridge {
         @JavascriptInterface public String updateVersion(){return updates==null?"":versionName();}
-        @JavascriptInterface public boolean updateConfigured(){return updates!=null&&updates.configured();}
         @JavascriptInterface public boolean updateAuto(){return updates!=null&&updates.auto();}
         @JavascriptInterface public void setUpdateAuto(boolean enabled){if(updates!=null)updates.setAuto(enabled);}
-        @JavascriptInterface public boolean saveUpdateAccess(String value){return updates!=null&&!checkRunning.get()&&updates.save(value);}
-        @JavascriptInterface public boolean clearUpdateAccess(){return updates!=null&&!checkRunning.get()&&updates.clear();}
         @JavascriptInterface public void checkForUpdate(){checkUpdate(false);}
         @JavascriptInterface public boolean updateChecking(){return checkRunning.get();}
         @JavascriptInterface public void openReleasePage(){
