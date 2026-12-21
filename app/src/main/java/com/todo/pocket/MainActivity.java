@@ -32,6 +32,24 @@ public class MainActivity extends Activity {
     private static final String PAGE = "file:///android_asset/index.html";
     static final String KEY = "preview_groups_v1";
     private WebView web;
+    private UpdateChecks updates;
+    private final java.util.concurrent.atomic.AtomicBoolean checkRunning = new java.util.concurrent.atomic.AtomicBoolean();
+    private String versionName() {
+        try { return getPackageManager().getPackageInfo(getPackageName(),0).versionName; }
+        catch (PackageManager.NameNotFoundException e) { return ""; }
+    }
+    private void checkUpdate(boolean foregroundAuto) {
+        if (updates==null || (foregroundAuto && !updates.due()) ||
+            !checkRunning.compareAndSet(false,true)) return;
+        final String installed=versionName();
+        new Thread(()->{
+            JSONObject response=updates.check(installed);
+            runOnUiThread(()->{
+                checkRunning.set(false);
+                if (ready && web!=null) web.evaluateJavascript("window.todoUpdateResult?.("+response+")",null);
+            });
+        },"bythen-update-check").start();
+    }
     private boolean ready;
     private Intent pending;
     private boolean awaitingReminderPermission, closeAfterPermission;
@@ -46,7 +64,7 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         pending = state==null?getIntent():null;
-        if(!isWidgetAdd())updateBars();
+        if(!isWidgetAdd()){updateBars();updates=new UpdateChecks(this);}
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
@@ -66,7 +84,7 @@ public class MainActivity extends Activity {
                 return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));
             }
             @Override public void onPageFinished(WebView v,String url) {
-                if(PAGE.equals(url)){ready=true;dispatch();}
+                if(PAGE.equals(url)){ready=true;dispatch();checkUpdate(true);}
             }
         });
         web.setBackgroundColor(isWidgetAdd()?Color.TRANSPARENT:Color.parseColor("blue".equals(TaskStore.prefs(this).getString("preview_skin","mint"))?"#EDF1F8":"#FCFDFA"));
@@ -77,7 +95,7 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent i) {super.onNewIntent(i);setIntent(i);pending=i;dispatch();}
     @Override protected void onResume(){
         super.onResume();
-        if(ready&&web!=null)web.evaluateJavascript("window.todoSync?.()",null);
+        if(ready&&web!=null){web.evaluateJavascript("window.todoSync?.()",null);checkUpdate(true);}
     }
     @Override public void onBackPressed(){
         if(!ready||web==null){super.onBackPressed();return;}
@@ -135,6 +153,25 @@ public class MainActivity extends Activity {
             }catch(JSONException e){return "[]";}
         }
     private final class Bridge {
+        @JavascriptInterface public String updateVersion(){return updates==null?"":versionName();}
+        @JavascriptInterface public boolean updateConfigured(){return updates!=null&&updates.configured();}
+        @JavascriptInterface public boolean updateAuto(){return updates!=null&&updates.auto();}
+        @JavascriptInterface public void setUpdateAuto(boolean enabled){if(updates!=null)updates.setAuto(enabled);}
+        @JavascriptInterface public boolean saveUpdateAccess(String value){return updates!=null&&!checkRunning.get()&&updates.save(value);}
+        @JavascriptInterface public boolean clearUpdateAccess(){return updates!=null&&!checkRunning.get()&&updates.clear();}
+        @JavascriptInterface public void checkForUpdate(){checkUpdate(false);}
+        @JavascriptInterface public boolean updateChecking(){return checkRunning.get();}
+        @JavascriptInterface public void openReleasePage(){
+            if(updates==null)return;
+            runOnUiThread(()->{
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(UpdateChecks.RELEASES))
+                        .addCategory(Intent.CATEGORY_BROWSABLE));
+                } catch(android.content.ActivityNotFoundException e) {
+                    if(ready&&web!=null)web.evaluateJavascript("window.todoUpdateResult?.({state:'browser'})",null);
+                }
+            });
+        }
         @JavascriptInterface public boolean widgetAdd(){return isWidgetAdd();}
         @JavascriptInterface public void closeWidgetAdd(){
             if(!isWidgetAdd())return;

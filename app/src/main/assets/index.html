@@ -224,13 +224,26 @@ button.stage-undo[data-touch-held]:enabled{background:transparent}
  }
 }
 
+#updates{box-sizing:border-box;position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%, 430px);max-width:none;
+ min-height:min(48dvh,360px);max-height:85dvh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 20px max(18px,env(safe-area-inset-bottom));}
+#updates[open]{display:grid;align-content:start;gap:12px}
+#updates h2,#updates p{margin:0}
+#updates .up-actions{display:flex;flex-wrap:wrap;gap:8px}
+#updates .up-actions button,#updates .up-auto{min-height:44px}
+#updates .up-auto{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--ink)}
+#updates .up-auto input{min-width:20px;min-height:20px;accent-color:var(--blue)}
+#updates details{border-top:1px solid var(--line);padding-top:10px}
+#updates summary{cursor:pointer;padding:5px 0}
+#updates .up-access{display:grid;gap:8px;margin-top:8px}
+#updates #up-token{width:100%;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:8px;color:var(--ink);background:var(--sheet)}
+#updates #up-status{min-height:1.4em}
 html[data-widget-add],html[data-widget-add] body{background:transparent!important}
 html[data-widget-add] main,html[data-widget-add] #swipe-hint{display:none!important}
 </style>
 <main><header><div class="date-line"><span class="date" id="date"></span><svg id="weather" role="img" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg></div><div class="headline"><h1>Todo.</h1><button class="fab" id="add" aria-label="添加待办"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 12h18M12 3v18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></header>
 <section id="pending" aria-label="待办事项"></section><div class="doneBlock"><h2 class="done">Done.</h2><section id="done" aria-label="已完成"></section></div></main><div id="swipe-hint" aria-hidden="true" hidden><span id="swipe-label"></span><i></i></div>
 <dialog id="d"></dialog><dialog id="picker" aria-labelledby="pick-title"></dialog>
-<dialog id="skins" aria-labelledby="skin-title"></dialog>
+<dialog id="skins" aria-labelledby="skin-title"></dialog><dialog id="updates" aria-labelledby="updates-title"></dialog>
 <script>
 const chooseLanguage=(language)=>/^zh(?:[-_]|$)/i.test(language||'')?'zh-CN':'en';
 const native=window.TodoNative;
@@ -526,18 +539,95 @@ document.addEventListener('keyup',e=>{if(e.code==='Space')releaseFeedback()});
 document.addEventListener('focusout',releaseFeedback);
 window.addEventListener('blur',releaseFeedback);
 function showSkins(){
- if(d.open||picker.open||skinDialog.open)return;
+ if(!idle())return;
  skinDialog.innerHTML='<div class="sheet-title"><h2 id="skin-title">'+(zh?'切换皮肤':'Choose a theme')+'</h2><button type="button" class="close-skins" autofocus>'+(zh?'关闭':'Close')+'</button></div><p>'+(zh?'选一种颜色，待办内容不变。':'Pick a color. Your tasks stay the same.')+'</p><div class="choices">'+[['mint',zh?'薄荷绿':'Mint'],['blue',zh?'蓝色':'Blue']].map(([id,label])=>'<button type="button" class="choice" data-choice="'+id+'" aria-pressed="'+(choice===id)+'"><i class="swatch" aria-hidden="true"></i>'+label+'</button>').join('')+'</div>';
  skinDialog.querySelector('.close-skins').onclick=()=>skinDialog.close();
  skinDialog.querySelectorAll('[data-choice]').forEach(btn=>btn.onclick=()=>{applySkin(btn.dataset.choice);skinDialog.close()});
  skinDialog.showModal();
 }
-const qualifies=(dx,dy,width)=>dx>=width/2&&dx>=Math.abs(dy)*1.7;
+const updateDialog=q('#updates');
+const U=(cn,en)=>zh?cn:en;
+let lastUpdate=null, accessNotice='';
+function updateStatus(){
+ if(!native?.updateVersion)return U('网页预览不能检查更新。','Update checks are unavailable in the web preview.');
+ if(native.updateChecking())return U('正在检查…','Checking…');
+ if(accessNotice)return accessNotice;
+ if(!native.updateConfigured())return U('私有仓库尚未授权。也可以在 GitHub 查看。','Private repository access isn’t set up. You can still check on GitHub.');
+ if(!lastUpdate)return U('尚未检查。','Not checked yet.');
+ const version=lastUpdate.version||'';
+ return ({
+  available:U('有新版本：','Update available: ')+version,
+  current:U('没有更新。','You’re up to date.'),
+  uncompared:U('最新安装包：','Latest APK: ')+version,
+  empty:U('还没有带 APK 的发布。','No releases with an APK yet.'),
+  access:U('无法访问仓库，请检查令牌权限或有效期。','Can’t access the repository. Check token permissions and expiration.'),
+  limited:U('GitHub 请求过多，请稍后再试。','GitHub rate limit reached. Try again later.'),
+  network:U('检查失败，请检查网络后重试。','Check failed. Check your connection and try again.'),
+  browser:U('无法打开浏览器。','Couldn’t open the browser.')
+ })[lastUpdate.state]||U('尚未检查。','Not checked yet.');
+}
+function paintUpdates(){
+ if(!updateDialog.open)return;
+ const enabled=!!native?.updateConfigured?.(), checking=!!native?.updateChecking?.();
+ q('#up-status').textContent=updateStatus();
+ q('#up-check').disabled=!enabled||checking;
+ q('#up-auto').disabled=!enabled;
+ q('#up-auto').checked=!!native?.updateAuto?.();
+ q('#up-save').disabled=!native?.saveUpdateAccess||checking;
+ q('#up-clear').disabled=!enabled||checking;
+ q('#up-open').disabled=!native?.openReleasePage;
+}
+function showUpdates(){
+ if(widgetAdd||!idle())return;
+ accessNotice='';
+ updateDialog.innerHTML=`<div class="sheet-title"><h2 id="updates-title">${U('软件更新','Updates')}</h2>
+  <button type="button" id="up-close" aria-label="${U('关闭','Close')}" autofocus>×</button></div>
+  <p>${U('当前版本','Installed version')} · ${esc(native?.updateVersion?.()||U('网页预览','Web preview'))}</p>
+  <p id="up-status" role="status" aria-live="polite"></p>
+  <div class="up-actions"><button class="primary" id="up-check" type="button">${U('检查更新','Check for updates')}</button>
+  <button id="up-open" type="button">${U('前往 GitHub','Open GitHub')}</button></div>
+  <label class="up-auto"><span>${U('打开 App 时自动检查（每天最多一次）','Check on app launch (at most daily)')}</span>
+  <input id="up-auto" type="checkbox"></label>
+  <details><summary>${U('设置私有仓库访问','Set up private repository access')}</summary>
+   <div class="up-access"><p>${U('使用仅限 ByThen、Contents 只读的 GitHub 细粒度令牌。令牌只加密保存在本机。','Use a fine-grained GitHub token with read-only Contents access to ByThen only. It stays encrypted on this device.')}</p>
+   <label for="up-token">${U('GitHub 只读令牌','Read-only GitHub token')}</label>
+   <input type="password" id="up-token" autocomplete="off" autocapitalize="none" spellcheck="false">
+   <div class="up-actions"><button id="up-save" type="button">${U('保存令牌','Save token')}</button>
+   <button id="up-clear" type="button">${U('移除令牌','Remove token')}</button></div></div>
+  </details>`;
+ const token=q('#up-token');
+ q('#up-close').onclick=()=>updateDialog.close();
+ q('#up-check').onclick=()=>{accessNotice='';native.checkForUpdate();paintUpdates()};
+ q('#up-open').onclick=()=>{accessNotice='';native.openReleasePage()};
+ q('#up-auto').onchange=e=>{native.setUpdateAuto(e.target.checked);paintUpdates()};
+ q('#up-save').onclick=()=>{
+  const ok=native.saveUpdateAccess(token.value);token.value='';
+  if(ok)lastUpdate=null;
+  accessNotice=ok?U('已保存。现在可以检查更新。','Saved. You can now check for updates.'):
+   U('令牌未保存，请检查格式后重试。','Token not saved. Check the format and try again.');
+  paintUpdates();
+ };
+ q('#up-clear').onclick=()=>{
+  token.value='';
+  if(native.clearUpdateAccess()){lastUpdate=null;accessNotice=''}
+  else accessNotice=U('未能移除令牌。','Couldn’t remove the token.');
+  paintUpdates();
+ };
+ updateDialog.showModal();paintUpdates();
+}
+updateDialog.addEventListener('close',()=>{const token=q('#up-token');if(token)token.value='';window.todoSync?.()});
+updateDialog.addEventListener('click',e=>{
+ if(e.target!==updateDialog)return;
+ const rect=updateDialog.getBoundingClientRect();
+ if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)updateDialog.close();
+});
+window.todoUpdateResult=result=>{accessNotice='';lastUpdate=result;paintUpdates()};
+const qualifies=(dx,dy,width)=>Math.abs(dx)>=width/2&&Math.abs(dx)>=Math.abs(dy)*1.7;
 let swipe=null, suppressTapUntil=0, touchHold=null;
 const hint=q('#swipe-hint'), hintText=q('#swipe-label');
 function releaseTouch(){touchHold?.el.removeAttribute('data-touch-held');touchHold=null}
 function resetSwipe(){swipe=null;hint.hidden=true;hint.removeAttribute('data-ready');hint.style.removeProperty('--swipe-part')}
-const idle=()=>!d.open&&!picker.open&&!skinDialog.open;
+const idle=()=>!d.open&&!picker.open&&!skinDialog.open&&!updateDialog.open;
 document.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return;
  suppressTapUntil=0;
@@ -546,29 +636,34 @@ document.addEventListener('pointerdown',e=>{
    if(el){releaseTouch();touchHold={id:e.pointerId,el,x:e.clientX,y:e.clientY};el.setAttribute('data-touch-held','')}
  }
  if(!idle()||!page.contains(e.target)||e.clientX<18||e.clientX>window.innerWidth-18)return;
- swipe={id:e.pointerId,x:e.clientX,y:e.clientY,width:page.getBoundingClientRect().width,horizontal:false};
+ swipe={id:e.pointerId,x:e.clientX,y:e.clientY,width:page.getBoundingClientRect().width,direction:0};
 },{passive:true});
 window.addEventListener('pointermove',e=>{
  if(touchHold?.id===e.pointerId&&Math.hypot(e.clientX-touchHold.x,e.clientY-touchHold.y)>10)releaseTouch();
  if(!swipe||swipe.id!==e.pointerId)return;
  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
- if(!swipe.horizontal){
-   if((Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx))||dx<-12){resetSwipe();return}
-   if(dx<14||dx<Math.abs(dy)*1.7)return;
-   swipe.horizontal=true;releaseTouch();
+ if(!swipe.direction){
+   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){resetSwipe();return}
+   if(Math.abs(dx)<14||Math.abs(dx)<Math.abs(dy)*1.7)return;
+   swipe.direction=Math.sign(dx);releaseTouch();
  }
- const ready=qualifies(dx,dy,swipe.width);
+ const distance=Math.max(0,dx*swipe.direction);
+ const ready=qualifies(distance,dy,swipe.width);
  hint.hidden=false;hint.toggleAttribute('data-ready',ready);
- hint.style.setProperty('--swipe-part',Math.max(0,Math.min(100,dx*200/swipe.width))+'%');
- hintText.textContent=ready?(zh?'松手切换皮肤':'Release to choose a theme'):(zh?'继续右滑':'Swipe a little further');
+ hint.style.setProperty('--swipe-part',Math.min(100,distance*200/swipe.width)+'%');
+ hintText.textContent=swipe.direction===1?(ready?U('松手切换皮肤','Release to choose a theme'):U('继续右滑','Swipe a little further')):
+   (ready?U('松手查看软件更新','Release for updates'):U('继续左滑','Swipe a little further'));
 },{passive:true});
 window.addEventListener('pointerup',e=>{
  if(touchHold?.id===e.pointerId)releaseTouch();
  if(!swipe||swipe.id!==e.pointerId)return;
- const {x,y,width,horizontal}=swipe;resetSwipe();
- if(!horizontal)return;
+ const {x,y,width,direction}=swipe;resetSwipe();
+ if(!direction)return;
  suppressTapUntil=performance.now()+400;
- if(qualifies(e.clientX-x,e.clientY-y,width))showSkins();
+ const dx=e.clientX-x;
+ if(Math.sign(dx)===direction&&qualifies(dx,e.clientY-y,width)){
+   if(direction===1)showSkins();else showUpdates();
+ }
 },{passive:true});
 window.addEventListener('pointercancel',e=>{if(touchHold?.id===e.pointerId)releaseTouch();if(swipe?.id===e.pointerId)resetSwipe()});
 window.addEventListener('blur',()=>{releaseTouch();resetSwipe()});
@@ -576,8 +671,8 @@ document.addEventListener('click',e=>{
  if(e.detail>0&&performance.now()<suppressTapUntil){e.preventDefault();e.stopImmediatePropagation()}
 },true);
 window.addEventListener('keydown',e=>{
- if(e.key==='ArrowRight'&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,select,[contenteditable]')&&!d.open&&!picker.open&&!skinDialog.open){
-  e.preventDefault();showSkins();
+ if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,select,[contenteditable]')&&idle()&&!widgetAdd){
+  e.preventDefault();if(e.key==='ArrowRight')showSkins();else showUpdates();
  }
 });
 
@@ -592,6 +687,7 @@ window.todoSync=()=>{
 window.todoQuickAdd=()=>{if(idle())q('#add').click()};
 window.todoOpen=id=>{if(idle()){window.todoSync();const i=data.findIndex(x=>x.id===id);if(i>=0)showDetails(i)}};
 window.todoBack=()=>{
+ if(updateDialog.open){updateDialog.close();return true}
  if(picker.open){picker.close();return true}
  if(skinDialog.open){skinDialog.close();return true}
  if(d.open){if(d.dataset.view==='delete')showDetails(Number(d.dataset.deleteIndex),'#detail-delete');else d.close();return true}
@@ -602,6 +698,6 @@ if(widgetAdd){
  window.todoQuickAdd();
 }
 paintHeader();render();setInterval(()=>{paintHeader();if(idle()&&!swipe)render()},60000);
-window.addEventListener('languagechange',()=>{if(chooseLanguage(navigator.languages?.[0]||navigator.language)!==locale){if(!d.open&&!picker.open&&!skinDialog.open)location.reload();else deferredLocale=true}});
-for(const dialog of [d,picker,skinDialog])dialog.addEventListener('close',()=>{if(deferredLocale&&!d.open&&!picker.open&&!skinDialog.open)location.reload()});
+window.addEventListener('languagechange',()=>{if(chooseLanguage(navigator.languages?.[0]||navigator.language)!==locale){if(idle())location.reload();else deferredLocale=true}});
+for(const dialog of [d,picker,skinDialog,updateDialog])dialog.addEventListener('close',()=>{if(deferredLocale&&idle())location.reload()});
 </script></html>
